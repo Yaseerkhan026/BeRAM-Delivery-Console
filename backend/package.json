@@ -1,0 +1,24 @@
+{
+  "name": "beram-delivery-backend",
+  "version": "1.0.0",
+  "description": "Backend API server for BeRAM Delivery Management Console",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js"
+  },
+  "keywords": [
+    "express",
+    "delivery-management",
+    "beram"
+  ],
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}
