@@ -8,7 +8,8 @@
     "dev": "nodemon src/server.js",
     "db:migrate": "node src/database/migrations/runMigrations.js",
     "db:seed": "node src/database/seeds/seedFromCsv.js",
-    "test:db": "node --test test/database.test.js"
+    "test:db": "node --test test/database.test.js",
+    "test:auth": "node --test test/auth.test.js"
   },
   "keywords": [
     "express",
@@ -22,6 +23,8 @@
     "csv-parse": "^7.0.3",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "jsonwebtoken": "^9.0.3",
     "mysql2": "^3.26.1"
   },
   "devDependencies": {

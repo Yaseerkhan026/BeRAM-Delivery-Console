@@ -1,5 +1,15 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import HomePage from './pages/HomePage.jsx';
+import { AuthProvider, dashboardPath, useAuth } from './context/AuthContext';
+import ProtectedRoute, { SessionGate } from './components/ProtectedRoute';
+import LoginPage from './pages/LoginPage';
+import AdminDashboard from './pages/admin/AdminDashboard';
+import RiderDashboard from './pages/rider/RiderDashboard';
+import './styles/auth.css';
+
+function HomeRedirect() {
+  const { user } = useAuth();
+  return <Navigate to={user ? dashboardPath(user.role) : '/login'} replace />;
+}
 
 /**
  * Root application router configuration.
@@ -7,10 +17,12 @@ import HomePage from './pages/HomePage.jsx';
 function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      <AuthProvider><SessionGate><Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route element={<ProtectedRoute role="admin" />}><Route path="/admin/dashboard" element={<AdminDashboard />} /></Route>
+        <Route element={<ProtectedRoute role="rider" />}><Route path="/rider/dashboard" element={<RiderDashboard />} /></Route>
+        <Route path="*" element={<HomeRedirect />} />
+      </Routes></SessionGate></AuthProvider>
     </BrowserRouter>
   );
 }

@@ -7,7 +7,7 @@ Full-Stack Delivery Management Console built for the **BeRAM Pvt Ltd** Round 2 i
 - **Frontend:** React + Vite, React Router DOM, Axios, Leaflet + React Leaflet, Lucide React
 - **Backend:** Node.js + Express, `mysql2/promise`, `bcrypt`, `csv-parse`, `dotenv`
 - **Database:** MySQL (`beram_delivery`, InnoDB, `utf8mb4`)
-- **Authentication:** JWT *(upcoming milestone)* + `bcrypt` password hashing
+- **Authentication:** JWT (`jsonwebtoken`), `bcrypt` password verification, role authorization and login rate limiting
 
 ## Project Structure
 
@@ -131,3 +131,56 @@ Coverage includes fresh/repeated migrations, verified legacy adoption, schema mi
 
 - Environment variables (`DB_PASSWORD`, `SEED_ADMIN_PASSWORD`, `SEED_RIDER_PASSWORD`, future `JWT_SECRET`) live only in local `.env` files and are **never committed** to Git.
 - Passwords are hashed using `bcrypt` before storage in MySQL.
+
+## Authentication Setup (Milestone 6)
+
+Install backend dependencies with `npm.cmd ci`, then configure the ignored `backend/.env` using the safe example:
+
+- `JWT_SECRET`: at least 32 bytes of randomly generated secret material. For example, generate 48 bytes with Node's `crypto.randomBytes(48).toString('hex')` and save the result directly to your local environment file or secret manager without printing or committing it. Empty, short, repetitive and placeholder secrets cause startup to fail.
+- `JWT_EXPIRES_IN`: explicit duration, default `8h`; accepted range is 60 seconds through 24 hours. Unitless values are rejected.
+- `CORS_ORIGIN`: exact frontend origin, such as `http://localhost:5173`; comma-separated explicit origins are supported. Wildcards are rejected. Production requires this setting; development defaults to the local Vite origin.
+- `NODE_ENV=production` for deployment. Use HTTPS in production, including for bearer-token transport.
+
+Start the backend and frontend in separate terminals with `npm.cmd run dev` from their respective directories. Open `/login`. The frontend's `VITE_API_BASE_URL` must point to the backend's `/api` base URL. The example JWT secret is intentionally unusable until replaced locally.
+
+Use the existing seeded administrator's email (the value originally used for `SEED_ADMIN_EMAIL`) or a rider email from your local `backend/data/riders.csv`. Use the matching private seed password from your local setup. Passwords are never embedded in the frontend, documentation or repository. Re-running the seed does **not** reset an existing account's password; changing a seed environment variable alone does not change stored credentials. There is no registration, role selector or password-reset flow.
+
+### Authentication API
+
+`POST /api/auth/login` accepts JSON with exactly `email` and `password` fields. Email is trimmed and lowercased. Passwords are not trimmed and must contain 1–72 UTF-8 bytes (bcrypt's input limit). Roles come exclusively from MySQL; additional fields, including `role`, are rejected.
+
+```json
+{
+  "email": "your-account@example.com",
+  "password": "<your private password>"
+}
+```
+
+Success (`200`) returns `{ success, token, expiresIn, user }`. `expiresIn` is seconds. Safe user data contains `id`, `name`, `email`, `role`, and `riderProfileId` for riders (null if no associated profile exists). Password hashes are never serialized. Unknown users, incorrect passwords and inactive accounts all receive `401` with the same invalid-credentials message. Invalid input returns `400`; excessive attempts return `429` with retry guidance.
+
+`GET /api/auth/me` requires `Authorization: Bearer <token>` and returns `{ success: true, user }` loaded from MySQL. Missing, malformed, expired, incorrectly signed, wrong-issuer/audience tokens, and inactive or deleted users receive `401`. Authentication responses use `Cache-Control: no-store`.
+
+Tokens are signed with HS256 only, contain a user-ID subject, issuer, audience, issued-at time, expiration and role. The signature, algorithm and claims are checked on every protected request. The middleware reloads the user: current database status and role are authoritative, not stale token role claims. User queries are parameterized.
+
+`createAuthenticate` and `authorizeRoles('admin')` / `authorizeRoles('rider')` are reusable backend middleware. Role guards return `401` without authentication and `403` for the wrong role. They are tested with isolated test-only routes; no order or other business endpoints have been added in this milestone.
+
+### Frontend Sessions and Routes
+
+- `/login`: responsive login form with validation, password visibility toggle, pending state and generic errors. Authenticated users are redirected to their own dashboard.
+- `/admin/dashboard`: admin-only placeholder with account details and logout.
+- `/rider/dashboard`: rider-only placeholder with account details and logout.
+- Anonymous users visiting protected routes go to login. Users visiting the other role's route return to their own dashboard. Unknown routes resolve to the user's dashboard or login.
+
+React Context holds verified user state. The bearer token lives in memory and is persisted under `beram.accessToken` in `sessionStorage` for refresh within the tab; no passwords or user records are stored in browser storage. On refresh, `/auth/me` verifies the session before protected content renders. Axios attaches the token to requests and clears the session on an authentication `401`. Expiry timers also clear the session; temporary network/server failures during restoration display retry/sign-in actions instead of silently treating them as invalid credentials. If storage is unavailable, the session works in memory only.
+
+`sessionStorage` is readable by same-origin JavaScript and therefore vulnerable to token theft through XSS. React's escaping helps but does not eliminate this risk. Production hardening should consider a restrictive CSP and an HttpOnly cookie/session design with appropriate CSRF protection. Logout clears this tab's local session; it does not revoke an already-issued JWT on the server. There are no refresh tokens or server-side token revocation in this milestone. Disabled/deleted accounts are rejected immediately by database lookup. Expired sessions require signing in again.
+
+### Authentication Verification and Deployment Notes
+
+From `backend`, run `npm.cmd run test:auth` and `npm.cmd run test:db`. Auth tests create random `beram_m6_test_*` databases and disposable users, then remove only their own database. They require CREATE/DROP DATABASE permissions and never alter the operational users or orders. The existing database tests also require TRIGGER permissions. The frontend build command is `npm.cmd run build` from `frontend`.
+
+Login allows 10 attempts per IP per 15 minutes, including successful attempts, using an in-process limiter. Proxy trust remains disabled; configure only your actual trusted proxy topology before deployment so client-IP limiting cannot be spoofed. Multiple backend instances need a shared limiter store; process restarts reset the current limiter. No extra store dependency was added here.
+
+Unexpected API failures return generic `500` responses, malformed JSON returns `400`, and bodies over 16 KiB return `413`. Production database-health responses omit database names and internal error codes; database errors no longer log raw exception messages. Health endpoints remain available. CORS restricts browser origins but does not replace authentication or authorization.
+
+At Milestone 6 verification, npm reported two moderate development-only advisories in the existing `nodemon`/`minimatch` chain. No forced dependency downgrade or unrelated upgrade was applied; review these before deployment/tooling updates. The dataset licensing and fresh-clone restrictions above remain unchanged.

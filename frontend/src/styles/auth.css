@@ -1,0 +1,43 @@
+button, input { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: wait; opacity: .65; }
+button:focus-visible, a:focus-visible { outline: 3px solid #2a91ac; outline-offset: 4px; }
+.login-shell { min-height: 100dvh; display: grid; grid-template-columns: 1fr 1fr; background: #fff; }
+.brand-panel { padding: 48px 10%; background: #edf5f7; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
+.brand { color: #153747; display: flex; align-items: center; gap: 12px; text-decoration: none; font-size: 26px; font-weight: 750; letter-spacing: -.6px; }
+.brand-icon { background: #10657b; color: white; border-radius: 12px; width: 47px; height: 47px; display: grid; place-items: center; flex-shrink: 0; }
+.brand-subtitle { display: block; color: #5b7480; font-size: 9px; font-weight: 650; letter-spacing: 1.8px; margin-top: -2px; }
+.brand-story { max-width: 510px; padding: 70px 0 30px; }
+.eyebrow { font-size: 11px; font-weight: 750; letter-spacing: 1.7px; color: #14738a; }
+.brand-story h1 { font-size: clamp(30px, 3.4vw, 51px); line-height: 1.15; letter-spacing: -1.9px; color: #183b49; margin: 20px 0; }
+.brand-story > p { max-width: 340px; color: #59707b; font-size: 16px; line-height: 1.8; }
+.delivery-visual { position: relative; height: 180px; margin-top: 30px; max-width: 380px; }
+.route-line { position: absolute; left: 24px; right: 24px; top: 75px; border-top: 2px dashed #8fb7c3; transform: rotate(-8deg); }
+.route-stop { width: 44px; height: 44px; background: white; border: 1px solid #d0e2e8; color: #14738a; display: grid; place-items: center; position: absolute; border-radius: 50%; }
+.route-stop.start { left: 0; top: 78px; }.route-stop.end { right: 0; top: 28px; }
+.route-truck { position: absolute; top: 26px; left: 42%; background: #fff; border: 1px solid #d5e6eb; border-radius: 20px; color: #10657b; padding: 18px; box-shadow: 0 12px 32px #1c526b0c; transform: rotate(-8deg); }
+.route-label { position: absolute; font-size: 11px; color: #607d89; }.start-label { top: 134px; left: 0; }.end-label { top: 85px; right: 0; }
+.brand-footer { display: flex; gap: 8px; align-items: center; color: #64808b; font-size: 12px; padding-top: 20px; }
+.login-panel { padding: 56px 10% 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
+.login-content { width: 100%; max-width: 390px; margin: 35px 0 70px; }
+.form-icon { display: inline-grid; place-items: center; width: 48px; height: 48px; background: #edf5f7; color: #12677b; border-radius: 13px; margin-bottom: 24px; }
+.login-content h2 { margin: 10px 0; font-size: 29px; line-height: 1.25; letter-spacing: -.9px; color: #183442; }
+.form-subtitle { color: #71818c; font-size: 14px; margin-bottom: 34px; }
+.login-content label { display: block; font-size: 13px; font-weight: 600; color: #344d5c; margin: 20px 0 8px; }
+.input-wrap { display: flex; align-items: center; gap: 11px; border: 1px solid #dce3e8; border-radius: 9px; padding-left: 14px; color: #8a9ba6; background: #fff; }
+.input-wrap:focus-within { border-color: #1c7b93; box-shadow: 0 0 0 3px #1c7b9312; }
+.input-wrap input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; padding: 14px 8px 14px 0; color: #243c4b; font-size: 14px; }
+.input-wrap input::placeholder { color: #95a2ad; }
+.password-toggle { display: grid; place-items: center; background: transparent; color: #748895; border: 0; min-height: 46px; min-width: 46px; }
+.primary-button { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; padding: 14px 20px; background: #10657b; color: #fff; border: 0; border-radius: 9px; font-size: 14px; font-weight: 650; margin-top: 26px; transition: background .15s; }
+.primary-button:hover:not(:disabled) { background: #0c5062; }
+.form-error { margin-top: 16px; color: #a42c38; padding: 11px 13px; border-radius: 8px; background: #fff2f2; font-size: 13px; }
+.access-note { display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 11px; color: #7e8e99; margin-top: 23px; }
+.login-footer { color: #9ba7b0; font-size: 11px; position: absolute; bottom: 26px; }
+.session-screen { min-height: 100dvh; display: grid; place-items: center; padding: 24px; color: #456575; background: #f6f9fa; }.session-card { max-width: 420px; }.session-card p { margin-top: 16px; }
+.text-button { background: none; color: #10657b; border: 0; padding: 14px; width: 100%; }
+.dashboard-shell { min-height: 100dvh; background: #f5f8fa; }.dashboard-header { display: flex; align-items: center; justify-content: space-between; padding: 24px 6%; background: white; border-bottom: 1px solid #e1e9ed; gap: 20px; }
+.logout-button { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border: 1px solid #d7e1e7; border-radius: 8px; background: white; color: #45606f; font-size: 13px; }
+.dashboard-content { max-width: 1000px; margin: auto; padding: 64px 28px; }.dashboard-content h1 { margin-top: 10px; font-size: 34px; letter-spacing: -1px; }.dashboard-greeting { color: #70838e; margin-top: 12px; }
+.profile-card { display: flex; align-items: center; gap: 20px; padding: 28px; border: 1px solid #dfe7eb; border-radius: 14px; background: white; margin: 34px 0 20px; }.profile-card .form-icon { margin: 0; flex-shrink: 0; }.profile-card h2 { font-size: 18px; }.profile-card p { color: #72838e; font-size: 14px; overflow-wrap: anywhere; }.role-badge { display: inline-flex; align-items: center; gap: 5px; text-transform: capitalize; font-size: 11px; padding: 4px 9px; background: #edf6f5; color: #16716d; border-radius: 5px; margin-top: 10px; }.dashboard-note { color: #7b8f99; font-size: 13px; }
+@media (max-width: 760px) { .login-shell { display: block; }.brand-panel { padding: 24px; }.brand-story, .brand-footer { display: none; }.login-panel { padding: 38px 24px 70px; min-height: calc(100dvh - 96px); }.login-content { margin: 0 0 30px; }.login-content h2 { font-size: 27px; }.dashboard-header { padding: 20px; }.dashboard-content { padding: 36px 20px; }.profile-card { padding: 20px; }.brand { font-size: 23px; } }
