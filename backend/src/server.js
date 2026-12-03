@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const env = require('./config/env');
 const healthRoutes = require('./routes/healthRoutes');
+const dbRoutes = require('./routes/dbRoutes');
 
 const app = express();
 
@@ -9,6 +10,7 @@ app.use(cors({ origin: env.corsOrigin }));
 app.use(express.json());
 
 app.use('/api', healthRoutes);
+app.use('/api', dbRoutes);
 
 app.use((req, res) => {
   res.status(404).json({
