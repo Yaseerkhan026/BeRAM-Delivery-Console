@@ -38,3 +38,6 @@ coverage/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Unverified-license demo CSV datasets (keep backend/data/README.txt tracked)
+backend/data/*.csv

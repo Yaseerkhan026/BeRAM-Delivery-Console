@@ -17,6 +17,13 @@ const env = {
     password: process.env.DB_PASSWORD || '',
     name: process.env.DB_NAME || 'beram_delivery',
   },
+  seed: {
+    adminName: process.env.SEED_ADMIN_NAME || 'BeRAM Admin',
+    adminEmail: process.env.SEED_ADMIN_EMAIL || 'admin@beram.local',
+    adminPassword: process.env.SEED_ADMIN_PASSWORD || '',
+    riderPassword: process.env.SEED_RIDER_PASSWORD || '',
+    bcryptSaltRounds: Number(process.env.BCRYPT_SALT_ROUNDS) || 10,
+  },
 };
 
 module.exports = env;
