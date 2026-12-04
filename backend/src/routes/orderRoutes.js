@@ -7,9 +7,9 @@ const {
 } = require('../middleware/validateOrder');
 const { createOrderController } = require('../controllers/orderController');
 
-function createOrderRoutes({ authenticate, orders } = {}) {
+function createOrderRoutes({ authenticate, orders, lifecycleService } = {}) {
   const router = express.Router();
-  const controller = createOrderController(orders);
+  const controller = createOrderController(orders, lifecycleService);
 
   router.get(
     '/orders',
@@ -24,6 +24,20 @@ function createOrderRoutes({ authenticate, orders } = {}) {
     authorizeRoles('admin'),
     validateCreateOrder,
     controller.createOrder
+  );
+  router.post(
+    '/orders/:id/accept',
+    authenticate,
+    authorizeRoles('admin'),
+    validateOrderId,
+    controller.acceptOrder
+  );
+  router.post(
+    '/orders/:id/cancel',
+    authenticate,
+    authorizeRoles('admin'),
+    validateOrderId,
+    controller.cancelOrder
   );
   router.get(
     '/orders/:id',

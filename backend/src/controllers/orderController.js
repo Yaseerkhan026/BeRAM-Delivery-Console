@@ -1,7 +1,21 @@
 
 const { createOrderRepository } = require('../models/orderRepository');
+const { createOrderLifecycleService } = require('../services/orderLifecycleService');
+const { OrderLifecycleError } = require('../services/orderLifecycleError');
 
-function createOrderController(orders = createOrderRepository()) {
+function createOrderController(
+  orders = createOrderRepository(),
+  lifecycleService = createOrderLifecycleService({ orders })
+) {
+  function handleLifecycleError(error, res, next) {
+    if (!(error instanceof OrderLifecycleError)) return next(error);
+    return res.status(error.statusCode).json({
+      success: false,
+      message: error.message,
+      code: error.code,
+    });
+  }
+
   return {
     async getAllOrders(req, res, next) {
       try {
@@ -93,6 +107,36 @@ function createOrderController(orders = createOrderRepository()) {
         });
       } catch (error) {
         return next(error);
+      }
+    },
+
+    async acceptOrder(req, res, next) {
+      try {
+        const result = await lifecycleService.acceptOrder(
+          req.validatedOrderId,
+          req.user.id
+        );
+        return res.status(200).json({
+          success: true,
+          data: result,
+        });
+      } catch (error) {
+        return handleLifecycleError(error, res, next);
+      }
+    },
+
+    async cancelOrder(req, res, next) {
+      try {
+        const order = await lifecycleService.cancelOrder(
+          req.validatedOrderId,
+          req.user.id
+        );
+        return res.status(200).json({
+          success: true,
+          data: order,
+        });
+      } catch (error) {
+        return handleLifecycleError(error, res, next);
       }
     },
   };

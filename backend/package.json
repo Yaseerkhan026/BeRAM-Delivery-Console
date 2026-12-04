@@ -10,7 +10,8 @@
     "db:seed": "node src/database/seeds/seedFromCsv.js",
     "test:db": "node --test test/database.test.js",
     "test:auth": "node --test test/auth.test.js",
-    "test:orders": "node --test test/orders.test.js"
+    "test:orders": "node --test test/orders.test.js",
+    "test:lifecycle": "node --test test/lifecycle.test.js"
   },
   "keywords": [
     "express",

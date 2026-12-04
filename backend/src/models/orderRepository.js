@@ -17,6 +17,14 @@ const ORDER_SELECT = `
     LEFT JOIN rider_profiles rp ON rp.user_id = o.rider_id
 `;
 
+const STATUS_TIMESTAMP_COLUMNS = {
+  accepted: 'accepted_at',
+  rider_assigned: 'rider_assigned_at',
+  picked_up: 'picked_up_at',
+  delivered: 'delivered_at',
+  cancelled: 'cancelled_at',
+};
+
 function createOrderRepository(databasePool = pool) {
   return {
     async findAll({ status, riderUserId, page = 1, limit = 20 } = {}) {
@@ -69,6 +77,70 @@ function createOrderRepository(databasePool = pool) {
 
       const [rows] = await databasePool.execute(query, params);
       return rows[0] || null;
+    },
+
+    async findLifecycleOrderForUpdate(connection, orderId) {
+      const [rows] = await connection.execute(
+        `SELECT
+           o.*,
+           s.latitude AS store_latitude,
+           s.longitude AS store_longitude,
+           (o.created_at <= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 2 MINUTE)) AS acceptance_expired
+         FROM orders o
+         INNER JOIN stores s ON s.id = o.store_id
+         WHERE o.id = ?
+         FOR UPDATE`,
+        [orderId]
+      );
+      return rows[0] || null;
+    },
+
+    async findByIdInTransaction(connection, orderId) {
+      const [rows] = await connection.execute(
+        `${ORDER_SELECT} WHERE o.id = ?`,
+        [orderId]
+      );
+      return rows[0] || null;
+    },
+
+    async transitionStatus(connection, {
+      orderId,
+      fromStatus,
+      toStatus,
+      changedByUserId = null,
+      riderUserId,
+    }) {
+      const timestampColumn = STATUS_TIMESTAMP_COLUMNS[toStatus];
+      if (!timestampColumn) throw new Error('Unsupported order status timestamp.');
+      if (toStatus === 'rider_assigned' && riderUserId == null) {
+        throw new Error('A rider user ID is required for assignment.');
+      }
+
+      const [[{ changedAt }]] = await connection.query(
+        'SELECT UTC_TIMESTAMP() AS changedAt'
+      );
+      const updates = ['status = ?', `${timestampColumn} = ?`];
+      const params = [toStatus, changedAt];
+      if (toStatus === 'rider_assigned') {
+        updates.push('rider_id = ?');
+        params.push(riderUserId);
+      }
+      params.push(orderId, fromStatus);
+      const riderCondition = toStatus === 'rider_assigned' ? ' AND rider_id IS NULL' : '';
+      const [result] = await connection.execute(
+        `UPDATE orders SET ${updates.join(', ')}
+         WHERE id = ? AND status = ?${riderCondition}`,
+        params
+      );
+      if (result.affectedRows !== 1) return false;
+
+      await connection.execute(
+        `INSERT INTO order_status_history (
+          order_id, old_status, new_status, changed_by, created_at
+        ) VALUES (?, ?, ?, ?, ?)`,
+        [orderId, fromStatus, toStatus, changedByUserId, changedAt]
+      );
+      return true;
     },
 
     async findStoreById(storeId) {

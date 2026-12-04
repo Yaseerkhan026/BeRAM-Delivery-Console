@@ -179,6 +179,7 @@ test('Milestone 7 order, store, and rider APIs use isolated disposable MySQL dat
     expiresIn: '8h',
   });
   const app = createApp({
+    databasePool: fixture.databasePool,
     users: fixture.users,
     orders: fixture.orders,
     stores: fixture.stores,

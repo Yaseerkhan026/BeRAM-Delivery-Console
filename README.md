@@ -198,7 +198,24 @@ Invoke-RestMethod -Method Post -Uri 'http://localhost:5000/api/orders' `
   -Headers $headers -ContentType 'application/json' -Body $body
 ```
 
-Order creation validates the store, required customer fields, geographic coordinate ranges, and a positive amount with at most two decimal places. It writes the new order and its initial `placed` history entry in one transaction. This milestone does not yet accept or cancel orders, assign riders, or run delivery simulation.
+Order creation validates the store, required customer fields, geographic coordinate ranges, and a positive amount with at most two decimal places. It writes the new order and its initial `placed` history entry in one transaction. Acceptance, cancellation, and rider assignment are described in the Milestone 8 section below; delivery simulation remains out of scope.
+
+### Order Lifecycle and Rider Assignment (Milestone 8)
+
+The valid lifecycle is `placed → accepted → rider_assigned → picked_up → delivered`. Cancellation is allowed only from `placed` or `accepted`; `delivered` and `cancelled` are terminal. Invalid or stale transitions return `409 Conflict`.
+
+| Method and endpoint | Authorization | Behavior |
+| --- | --- | --- |
+| `POST /api/orders/:id/accept` | Admin | Accept a non-expired placed order and attempt automatic rider assignment |
+| `POST /api/orders/:id/cancel` | Admin | Cancel an order in `placed` or `accepted` status |
+
+Acceptance is limited to the first two minutes after order creation. A later acceptance attempt returns `409` and does not change order history. Every lifecycle transition updates its status timestamp and writes a matching status-history row in the same transaction. The internal lifecycle service also exposes pickup, delivery, and retry-assignment functions for later server-side use; these transitions are not exposed as unrestricted HTTP updates.
+
+Eligible riders must have an active user account with the `rider` role, an available profile, valid coordinates, and fewer than two active orders. Active orders are `rider_assigned` and `picked_up`. Distance from the rider's current position to the store is calculated with the Haversine formula using an Earth radius of 6,371 km; the closest eligible rider is chosen, with ascending rider user ID as the tie-breaker. The order stores the rider **user ID** in `rider_id`; rider profile IDs remain distinct.
+
+If no eligible rider is available, the order remains `accepted` with no rider. The internal retry-assignment service can retry accepted orders later. Assignment serializes on the order row, then locks eligible rider-profile rows in ascending rider user-ID order. Under `READ COMMITTED`, each assignment rechecks the locked rider's role, account activity, availability, coordinates, and current active-order count while holding that profile lock. This serializes capacity decisions for each rider; no unlocked count is used as the sole capacity guard. Cancellation and acceptance serialize on the same order row, preventing conflicting transitions or duplicate history.
+
+Run lifecycle integration tests from `backend` with `npm.cmd run test:lifecycle`. The suite creates and drops only a generated `beram_m8_test_*` database; it never migrates or writes to the configured application database.
 
 ### Frontend Sessions and Routes
 
@@ -213,7 +230,7 @@ React Context holds verified user state. The bearer token lives in memory and is
 
 ### Authentication Verification and Deployment Notes
 
-From `backend`, run `npm.cmd run test:orders`, `npm.cmd run test:auth`, and `npm.cmd run test:db`. These suites create random `beram_m7_test_*`, `beram_m6_test_*`, and `beram_m5_test_*` databases respectively, then remove only databases they successfully created; they do not migrate, seed, or otherwise write to the configured application database. The tests require permissions to create and drop their isolated databases; the database suite also requires TRIGGER permissions. The frontend build command is `npm.cmd run build` from `frontend`.
+From `backend`, run `npm.cmd run test:lifecycle`, `npm.cmd run test:orders`, `npm.cmd run test:auth`, and `npm.cmd run test:db`. These suites create random `beram_m8_test_*`, `beram_m7_test_*`, `beram_m6_test_*`, and `beram_m5_test_*` databases respectively, then remove only databases they successfully created; they do not migrate, seed, or otherwise write to the configured application database. The tests require permissions to create and drop their isolated databases; the database suite also requires TRIGGER permissions. The frontend build command is `npm.cmd run build` from `frontend`.
 
 Login allows 10 attempts per IP per 15 minutes, including successful attempts, using an in-process limiter. Proxy trust remains disabled; configure only your actual trusted proxy topology before deployment so client-IP limiting cannot be spoofed. Multiple backend instances need a shared limiter store; process restarts reset the current limiter. No extra store dependency was added here.
 
