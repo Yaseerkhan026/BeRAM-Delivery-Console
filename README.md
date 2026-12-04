@@ -162,7 +162,43 @@ Success (`200`) returns `{ success, token, expiresIn, user }`. `expiresIn` is se
 
 Tokens are signed with HS256 only, contain a user-ID subject, issuer, audience, issued-at time, expiration and role. The signature, algorithm and claims are checked on every protected request. The middleware reloads the user: current database status and role are authoritative, not stale token role claims. User queries are parameterized.
 
-`createAuthenticate` and `authorizeRoles('admin')` / `authorizeRoles('rider')` are reusable backend middleware. Role guards return `401` without authentication and `403` for the wrong role. They are tested with isolated test-only routes; no order or other business endpoints have been added in this milestone.
+`createAuthenticate` and `authorizeRoles('admin')` / `authorizeRoles('rider')` are reusable backend middleware. Role guards return `401` without authentication and `403` for the wrong role. Authentication tests exercise isolated test-only routes; the Milestone 7 order, store, and rider routes also reuse these guards.
+
+### Order Management API (Milestone 7)
+
+All routes below require `Authorization: Bearer <token>`. Requests that omit a token receive `401`; an authenticated user with the wrong role receives `403`. Rider order lookups are scoped to the authenticated rider's **user ID**, and inaccessible or nonexistent order IDs return the same `404` response.
+
+| Method and endpoint | Authorization | Purpose |
+| --- | --- | --- |
+| `GET /api/orders` | Admin | List orders; supports pagination and optional status filtering |
+| `POST /api/orders` | Admin | Create an order in `placed` status and record its initial history |
+| `GET /api/orders/:id` | Admin or assigned Rider | Retrieve order details and status history |
+| `GET /api/rider/orders` | Rider | List only orders assigned to the signed-in rider |
+| `GET /api/stores` | Admin | List store IDs, names, addresses, and coordinates |
+| `GET /api/riders` | Admin | List rider user/profile IDs, name, availability, coordinates, and active order count |
+
+Order list endpoints accept `page` (default `1`, maximum `1,000,000`) and `limit` (default `20`, maximum `100`). They return `data` and a `pagination` object containing `page`, `limit`, `total`, and `totalPages`. Both list endpoints accept an optional `status`: `placed`, `accepted`, `rider_assigned`, `picked_up`, `delivered`, or `cancelled`. Rider filters are always derived from the signed-in account; query parameters cannot select a different rider.
+
+Example admin order creation from PowerShell (replace the token placeholder with a valid admin token; do not put real credentials in source control):
+
+```powershell
+$headers = @{ Authorization = 'Bearer <admin-token>' }
+$body = @{
+  store_id = 1
+  customer_name = 'Demo Customer'
+  customer_phone = '000-000-0000'
+  customer_address = 'Demo delivery address'
+  customer_latitude = 26.9124
+  customer_longitude = 75.7873
+  amount = 499.00
+  category = 'grocery'
+} | ConvertTo-Json
+
+Invoke-RestMethod -Method Post -Uri 'http://localhost:5000/api/orders' `
+  -Headers $headers -ContentType 'application/json' -Body $body
+```
+
+Order creation validates the store, required customer fields, geographic coordinate ranges, and a positive amount with at most two decimal places. It writes the new order and its initial `placed` history entry in one transaction. This milestone does not yet accept or cancel orders, assign riders, or run delivery simulation.
 
 ### Frontend Sessions and Routes
 
@@ -177,7 +213,7 @@ React Context holds verified user state. The bearer token lives in memory and is
 
 ### Authentication Verification and Deployment Notes
 
-From `backend`, run `npm.cmd run test:auth` and `npm.cmd run test:db`. Auth tests create random `beram_m6_test_*` databases and disposable users, then remove only their own database. They require CREATE/DROP DATABASE permissions and never alter the operational users or orders. The existing database tests also require TRIGGER permissions. The frontend build command is `npm.cmd run build` from `frontend`.
+From `backend`, run `npm.cmd run test:orders`, `npm.cmd run test:auth`, and `npm.cmd run test:db`. These suites create random `beram_m7_test_*`, `beram_m6_test_*`, and `beram_m5_test_*` databases respectively, then remove only databases they successfully created; they do not migrate, seed, or otherwise write to the configured application database. The tests require permissions to create and drop their isolated databases; the database suite also requires TRIGGER permissions. The frontend build command is `npm.cmd run build` from `frontend`.
 
 Login allows 10 attempts per IP per 15 minutes, including successful attempts, using an in-process limiter. Proxy trust remains disabled; configure only your actual trusted proxy topology before deployment so client-IP limiting cannot be spoofed. Multiple backend instances need a shared limiter store; process restarts reset the current limiter. No extra store dependency was added here.
 

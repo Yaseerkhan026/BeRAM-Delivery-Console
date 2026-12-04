@@ -5,19 +5,38 @@ const healthRoutes = require('./routes/healthRoutes');
 const dbRoutes = require('./routes/dbRoutes');
 const { validateAuthConfig, allowedOrigins } = require('./config/auth');
 const { createUserRepository } = require('./models/userRepository');
+const { createOrderRepository } = require('./models/orderRepository');
+const { createStoreRepository } = require('./models/storeRepository');
+const { createRiderRepository } = require('./models/riderRepository');
+const { createAuthenticate } = require('./middleware/auth');
 const { createAuthRoutes } = require('./routes/authRoutes');
+const { createOrderRoutes } = require('./routes/orderRoutes');
+const { createStoreRoutes } = require('./routes/storeRoutes');
+const { createRiderRoutes } = require('./routes/riderRoutes');
 
-function createApp({ users = createUserRepository(), jwtConfig = validateAuthConfig(), loginLimit = 10, configureRoutes } = {}) {
+function createApp({
+  users = createUserRepository(),
+  orders = createOrderRepository(),
+  stores = createStoreRepository(),
+  riders = createRiderRepository(),
+  jwtConfig = validateAuthConfig(),
+  loginLimit = 10,
+  configureRoutes,
+} = {}) {
   const app = express();
   app.disable('x-powered-by');
 
   const origins = allowedOrigins();
+  const authenticate = createAuthenticate({ users, jwtConfig });
   app.use(cors({ origin: origins, methods: ['GET', 'POST', 'OPTIONS'], allowedHeaders: ['Content-Type', 'Authorization'] }));
   app.use(express.json({ limit: '16kb' }));
 
   app.use('/api/auth', createAuthRoutes({ users, jwtConfig, loginLimit }));
   app.use('/api', healthRoutes);
   app.use('/api', dbRoutes);
+  app.use('/api', createOrderRoutes({ authenticate, orders }));
+  app.use('/api', createStoreRoutes({ authenticate, stores }));
+  app.use('/api', createRiderRoutes({ authenticate, riders }));
   if (configureRoutes) configureRoutes(app);
 
   app.use((req, res) => {
